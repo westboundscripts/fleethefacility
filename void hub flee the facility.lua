@@ -1,9 +1,9 @@
--- Coconut Hub for Flee The Facility v1.2 (Full + Fixed)
+-- Coconut Hub for Flee The Facility v1.3 (FULL)
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/Library.lua"))()
 
 local Window = Library:CreateWindow({
     Title = "Coconut Hub",
-    Footer = "Flee The Facility | v1.2",
+    Footer = "Flee The Facility | v1.3",
     ToggleKeybind = Enum.KeyCode.RightControl,
     Center = true,
     AutoShow = true,
@@ -18,6 +18,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local ActiveESP = {}
 local FlyConnection, NoclipConnection
+local TabCount = 0
 
 -- ============================================================
 -- HELPERS
@@ -33,23 +34,18 @@ local function GetHRP()
     return nil
 end
 
--- Retorna CFrame de um Model ou BasePart (evita erro de .Position em Model)
 local function GetCFrame(obj)
     if not obj then return nil end
     if obj:IsA("BasePart") then
         return obj.CFrame
     elseif obj:IsA("Model") then
-        if obj.PrimaryPart then
-            return obj.PrimaryPart.CFrame
-        else
-            local part = obj:FindFirstChildWhichIsA("BasePart", true)
-            if part then return part.CFrame end
-        end
+        if obj.PrimaryPart then return obj.PrimaryPart.CFrame end
+        local part = obj:FindFirstChildWhichIsA("BasePart", true)
+        if part then return part.CFrame end
     end
     return nil
 end
 
--- Teleporta o personagem de forma segura
 local function TeleportTo(cframe)
     if not cframe then return end
     local hrp = GetHRP()
@@ -59,19 +55,16 @@ local function TeleportTo(cframe)
     end
 end
 
--- Busca o objeto mais próximo por palavra-chave no nome
 local function FindNearestByKeyword(keyword)
     local hrp = GetHRP()
     if not hrp then return nil end
     local closest, dist = nil, math.huge
     for _, obj in pairs(Workspace:GetDescendants()) do
-        if (obj:IsA("Model") or obj:IsA("BasePart")) and string.find(obj.Name:lower(), keyword:lower()) then
+        if (obj:IsA("Model") or obj:IsA("BasePart")) and string.find(obj.Name:lower(), keyword:lower(), 1, true) then
             local cf = GetCFrame(obj)
             if cf then
                 local d = (cf.Position - hrp.Position).Magnitude
-                if d < dist then
-                    closest, dist = cf, d
-                end
+                if d < dist then closest, dist = cf, d end
             end
         end
     end
@@ -108,27 +101,25 @@ local function ClearESP(key)
 end
 
 local function ClearAllESP()
-    for k, v in pairs(ActiveESP) do
-        if v then v:Destroy() end
-    end
+    for _, v in pairs(ActiveESP) do if v then v:Destroy() end end
     ActiveESP = {}
 end
 
 -- ============================================================
--- TAB: MAIN
+-- TAB 1: MAIN
 -- ============================================================
 local MainTab = Window:AddTab("Main", "home")
+TabCount += 1
 local MainLeft = MainTab:AddLeftGroupbox("Information")
-MainLeft:AddLabel("Coconut Hub v1.2")
+MainLeft:AddLabel("Coconut Hub v1.3")
 MainLeft:AddLabel("Toggle UI: RightControl")
-MainLeft:AddLabel("25+ Functions")
-
+MainLeft:AddLabel("33+ Functions")
 local MainRight = MainTab:AddRightGroupbox("Quick Actions")
 MainRight:AddButton({
     Text = "Teleport to Spawn",
     Func = function()
-        local spawnPad = Workspace:FindFirstChild("LobbySpawnPad") or Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
-        if spawnPad then TeleportTo(GetCFrame(spawnPad)) end
+        local sp = Workspace:FindFirstChild("LobbySpawnPad") or Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+        if sp then TeleportTo(GetCFrame(sp)) end
     end,
 })
 MainRight:AddButton({
@@ -137,31 +128,27 @@ MainRight:AddButton({
 })
 
 -- ============================================================
--- TAB: PLAYER
+-- TAB 2: PLAYER
 -- ============================================================
 local PlayerTab = Window:AddTab("Player", "user")
+TabCount += 1
 local PlayerLeft = PlayerTab:AddLeftGroupbox("Movement")
-
 local SpeedEnabled = PlayerLeft:AddToggle("SpeedEnabled", { Text = "Speed Hack", Default = false })
-local SpeedSlider = PlayerLeft:AddSlider("SpeedSlider", { Text = "Walk Speed", Default = 16, Min = 0, Max = 200, Rounding = 1, Compact = true })
-
+local SpeedSlider = PlayerLeft:AddSlider("SpeedSlider", { Text = "Walk Speed", Default = 16, Min = 0, Max = 200, Rounding = 1 })
 SpeedEnabled:OnChanged(function(s)
     if not s and IsThereChar() then LocalPlayer.Character.Humanoid.WalkSpeed = 16 end
 end)
 SpeedSlider:OnChanged(function(v)
     if SpeedEnabled:GetValue() and IsThereChar() then LocalPlayer.Character.Humanoid.WalkSpeed = v end
 end)
-
 local JumpEnabled = PlayerLeft:AddToggle("JumpEnabled", { Text = "Jump Power Hack", Default = false })
-local JumpSlider = PlayerLeft:AddSlider("JumpSlider", { Text = "Jump Power", Default = 50, Min = 0, Max = 300, Rounding = 1, Compact = true })
-
+local JumpSlider = PlayerLeft:AddSlider("JumpSlider", { Text = "Jump Power", Default = 50, Min = 0, Max = 300, Rounding = 1 })
 JumpEnabled:OnChanged(function(s)
     if not s and IsThereChar() then LocalPlayer.Character.Humanoid.JumpPower = 50 end
 end)
 JumpSlider:OnChanged(function(v)
     if JumpEnabled:GetValue() and IsThereChar() then LocalPlayer.Character.Humanoid.JumpPower = v end
 end)
-
 local InfiniteJump = PlayerLeft:AddToggle("InfiniteJump", { Text = "Infinite Jump", Default = false })
 UserInputService.JumpRequest:Connect(function()
     if InfiniteJump:GetValue() and IsThereChar() then
@@ -222,13 +209,13 @@ FlyToggle:OnChanged(function(s)
 end)
 
 -- ============================================================
--- TAB: ESP
+-- TAB 3: ESP
 -- ============================================================
 local ESPTab = Window:AddTab("ESP", "eye")
+TabCount += 1
 local ESPLeft = ESPTab:AddLeftGroupbox("Player & Beast ESP")
 local PlayerESP = ESPLeft:AddToggle("PlayerESP", { Text = "Player ESP", Default = false })
 local BeastESP = ESPLeft:AddToggle("BeastESP", { Text = "Beast ESP", Default = false })
-
 local ESPRight = ESPTab:AddRightGroupbox("Object ESP")
 local ComputerESP = ESPRight:AddToggle("ComputerESP", { Text = "Computer ESP", Default = false })
 local PodESP = ESPRight:AddToggle("PodESP", { Text = "Freeze Pod ESP", Default = false })
@@ -236,7 +223,6 @@ local ExitESP = ESPRight:AddToggle("ExitESP", { Text = "Exit ESP", Default = fal
 
 RunService.Heartbeat:Connect(function()
     pcall(function()
-        -- Players
         for _, plr in pairs(Players:GetPlayers()) do
             if plr ~= LocalPlayer and plr.Character then
                 local key = plr.Name .. "_P"
@@ -244,9 +230,6 @@ RunService.Heartbeat:Connect(function()
                     UpdateESP(key, plr.Character, Color3.fromRGB(0, 255, 0))
                 else ClearESP(key) end
             end
-        end
-        -- Beast
-        for _, plr in pairs(Players:GetPlayers()) do
             if plr.Character then
                 local isBeast = plr.Character:FindFirstChild("BeastPowers") or plr.Character:FindFirstChild("Hammer")
                 local key = plr.Name .. "_B"
@@ -255,17 +238,16 @@ RunService.Heartbeat:Connect(function()
                 else ClearESP(key) end
             end
         end
-        -- Objects
         for _, obj in pairs(Workspace:GetDescendants()) do
             if obj:IsA("Model") or obj:IsA("BasePart") then
                 local n = obj.Name:lower()
-                if string.find(n, "computer") then
+                if string.find(n, "computer", 1, true) then
                     if ComputerESP:GetValue() then UpdateESP(tostring(obj).."_C", obj, Color3.fromRGB(0, 255, 0))
                     else ClearESP(tostring(obj).."_C") end
-                elseif string.find(n, "pod") then
+                elseif string.find(n, "pod", 1, true) then
                     if PodESP:GetValue() then UpdateESP(tostring(obj).."_POD", obj, Color3.fromRGB(255, 165, 0))
                     else ClearESP(tostring(obj).."_POD") end
-                elseif string.find(n, "exit") then
+                elseif string.find(n, "exit", 1, true) then
                     if ExitESP:GetValue() then UpdateESP(tostring(obj).."_EXIT", obj, Color3.fromRGB(0, 255, 255))
                     else ClearESP(tostring(obj).."_EXIT") end
                 end
@@ -275,11 +257,11 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- ============================================================
--- TAB: TELEPORT
+-- TAB 4: TELEPORT
 -- ============================================================
 local TeleportTab = Window:AddTab("Teleport", "map-pin")
+TabCount += 1
 local TeleportLeft = TeleportTab:AddLeftGroupbox("Player Teleports")
-
 TeleportLeft:AddButton({
     Text = "Teleport to Spawn",
     Func = function()
@@ -287,20 +269,11 @@ TeleportLeft:AddButton({
         if sp then TeleportTo(GetCFrame(sp)) end
     end,
 })
-TeleportLeft:AddButton({
-    Text = "Teleport to Nearest Computer",
-    Func = function() TeleportTo(FindNearestByKeyword("Computer")) end,
-})
-TeleportLeft:AddButton({
-    Text = "Teleport to Nearest Exit",
-    Func = function() TeleportTo(FindNearestByKeyword("Exit")) end,
-})
+TeleportLeft:AddButton({ Text = "Teleport to Nearest Computer", Func = function() TeleportTo(FindNearestByKeyword("Computer")) end })
+TeleportLeft:AddButton({ Text = "Teleport to Nearest Exit", Func = function() TeleportTo(FindNearestByKeyword("Exit")) end })
 
 local TeleportRight = TeleportTab:AddRightGroupbox("Objective & Map Teleports")
-TeleportRight:AddButton({
-    Text = "Teleport to Nearest Pod",
-    Func = function() TeleportTo(FindNearestByKeyword("Pod")) end,
-})
+TeleportRight:AddButton({ Text = "Teleport to Nearest Pod", Func = function() TeleportTo(FindNearestByKeyword("Pod")) end })
 TeleportRight:AddButton({
     Text = "Teleport to Beast",
     Func = function()
@@ -315,7 +288,6 @@ TeleportRight:AddButton({
 TeleportRight:AddButton({
     Text = "Teleport to Map",
     Func = function()
-        -- Tenta achar spawn dentro do mapa ou primeiro computador
         local target = FindNearestByKeyword("Computer")
         if not target then
             local sp = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
@@ -326,11 +298,11 @@ TeleportRight:AddButton({
 })
 
 -- ============================================================
--- TAB: RESCUE
+-- TAB 5: RESCUE
 -- ============================================================
 local RescueTab = Window:AddTab("Rescue", "heart-handshake")
+TabCount += 1
 local RescueLeft = RescueTab:AddLeftGroupbox("Survivor Assistance")
-
 local AutoBreakFree = RescueLeft:AddToggle("AutoBreakFree", { Text = "Auto Break Free", Default = false })
 local AutoSkillcheck = RescueLeft:AddToggle("AutoSkillcheck", { Text = "Auto Skillcheck", Default = false })
 local AutoDoors = RescueLeft:AddToggle("AutoDoors", { Text = "Auto Doors", Default = false })
@@ -374,13 +346,13 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- ============================================================
--- TAB: BEAST
+-- TAB 6: BEAST
 -- ============================================================
 local BeastTab = Window:AddTab("Beast", "skull")
+TabCount += 1
 local BeastLeft = BeastTab:AddLeftGroupbox("Beast Utilities")
 local BeastSpeed = BeastLeft:AddToggle("BeastSpeed", { Text = "Beast Speed Boost", Default = false })
 local BeastSpeedSlider = BeastLeft:AddSlider("BeastSpeedSlider", { Text = "Beast Walk Speed", Default = 32, Min = 16, Max = 200, Rounding = 1 })
-
 BeastSpeed:OnChanged(function(s)
     if not s and IsThereChar() then LocalPlayer.Character.Humanoid.WalkSpeed = 16 end
 end)
@@ -411,24 +383,19 @@ BeastRight:AddButton({
         TeleportTo(closest)
     end,
 })
-BeastRight:AddButton({
-    Text = "Teleport to Nearest Computer",
-    Func = function() TeleportTo(FindNearestByKeyword("Computer")) end,
-})
+BeastRight:AddButton({ Text = "Teleport to Nearest Computer", Func = function() TeleportTo(FindNearestByKeyword("Computer")) end })
 
 -- ============================================================
--- TAB: SYSTEM
+-- TAB 7: SYSTEM
 -- ============================================================
 local SystemTab = Window:AddTab("System", "settings")
+TabCount += 1
 local SystemLeft = SystemTab:AddLeftGroupbox("Performance & Safety")
 local AntiStun = SystemLeft:AddToggle("AntiStun", { Text = "Anti Stun", Default = false })
 local NoSlowdown = SystemLeft:AddToggle("NoSlowdown", { Text = "No Slowdown", Default = false })
 
 local SystemRight = SystemTab:AddRightGroupbox("Maintenance")
-SystemRight:AddButton({
-    Text = "Clear All ESP",
-    Func = function() ClearAllESP() end,
-})
+SystemRight:AddButton({ Text = "Clear All ESP", Func = function() ClearAllESP() end })
 SystemRight:AddButton({
     Text = "Unload Coconut Hub",
     Func = function()
@@ -439,4 +406,6 @@ SystemRight:AddButton({
     end,
 })
 
-Library:Notify("Coconut Hub v1.2 carregado! Todas as abas restauradas.", 5)
+-- Confirmar carregamento
+print("[Coconut Hub] v1.3 carregado. Abas criadas: " .. tostring(TabCount))
+Library:Notify("Coconut Hub v1.3 carregado (" .. tostring(TabCount) .. " abas)", 5)
